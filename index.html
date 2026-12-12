@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Nick HQ</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --high: #f85149;
+    --med: #d29922;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  header {
+    padding: 16px 20px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 20;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.3px; }
+  h1 span { color: var(--accent); }
+  .live {
+    font-size: 0.7rem;
+    color: #3fb950;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    margin-left: 8px;
+    vertical-align: middle;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .controls button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    margin-left: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  #list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  
+  .story.large {
+    padding: 20px 22px;
+    grid-column: span 2;
+  }
+  .story.large h3 { font-size: 1.4rem; }
+  .story.large .meme { width: 100px; height: 100px; }
+  @media (max-width: 700px) {
+    .story.large { grid-column: span 1; }
+  }
+  .story.medium h3 { font-size: 1.1rem; }
+  .story.medium .meme { width: 72px; height: 72px; }
+  .story.small { opacity: 0.85; padding: 10px 14px; }
+  .story.small h3 { font-size: 0.92rem; }
+  .story.small .meme { width: 48px; height: 48px; }
+
+  .story {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    transition: all 0.25s ease;
+    animation: fadeUp 0.45s ease both;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .story:hover {
+    border-color: #484f58;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .story.high { border-left: 4px solid var(--high); }
+  .story.med { border-left: 4px solid var(--med); }
+  .meme {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #21262d;
+  }
+  .story-content h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    line-height: 1.35;
+  }
+  .story-content a { color: inherit; text-decoration: none; }
+  .story-content a:hover { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 0.78rem; }
+  .loading, .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .meme { width: 52px; height: 52px; }
+    h1 { font-size: 1.4rem; }
+  }
+
+  .featured {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    min-height: 260px;
+    transition: opacity 0.25s ease;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+  }
+  .featured.fade { opacity: 0; }
+  .featured .meme {
+    width: 180px;
+    height: 180px;
+    border-radius: 14px;
+    object-fit: contain;
+    background: #0d1117;
+    flex-shrink: 0;
+  }
+  .featured h2 {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+  .featured .meta { font-size: 0.9rem; color: var(--muted); }
+  .progress {
+    height: 3px;
+    background: #30363d;
+    border-radius: 2px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+  @media (max-width: 700px) {
+    .featured { flex-direction: column; text-align: center; padding: 20px; min-height: auto; }
+    .featured .meme { width: 140px; height: 140px; }
+    .featured h2 { font-size: 1.5rem; }
+  }
+  .featured.fade {
+    opacity: 0;
+  }
+  .featured .meme {
+    width: 160px;
+    height: 160px;
+    border-radius: 12px;
+    object-fit: contain;
+    background: #0d1117;
+    flex-shrink: 0;
+  }
+  .featured h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .featured .meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  #list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+  .story {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: all 0.3s ease;
+  }
+  .story h3 { font-size: 1rem; font-weight: 600; line-height: 1.35; }
+  .story .meta { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nick <span>HQ</span> <span class="live">● live</span></h1>
+  <div class="controls">
+    <button id="refreshBtn">Refresh</button>
+  </div>
+</header>
+
+<div class="main">
+  <div id="featured" class="featured"><div class="meta">Pulling latest...</div></div>
+  <div id="list"></div>
+</div>
+
+<script>
+
+const FEEDS = [
+  { url: "https://news.ycombinator.com/rss", name: "Hacker News" },
+  { url: "https://www.reddit.com/r/technology/.rss", name: "Reddit Tech" },
+  { url: "https://www.reddit.com/r/YouTube/.rss", name: "Reddit YouTube" },
+  { url: "https://www.orlandosentinel.com/feed/", name: "Orlando" }
+];
+
+const MEMES = [
+  "https://i.kym-cdn.com/photos/images/original/000/419/426/4c4.jpg",
+  "https://i.kym-cdn.com/photos/images/original/002/786/627/250.jpeg",
+  "https://i.kym-cdn.com/photos/images/original/002/756/846/704.png",
+  "https://i.kym-cdn.com/photos/images/original/002/782/701/cc1.png",
+  "https://i.kym-cdn.com/photos/images/original/001/092/789/89e.png",
+  "https://i.kym-cdn.com/photos/images/original/000/455/935/498.png",
+  "https://i.kym-cdn.com/photos/images/original/001/125/246/be7.jpg",
+  "https://i.kym-cdn.com/photos/images/original/000/174/138/pikachu-surprised.png",
+  "https://i.kym-cdn.com/photos/images/original/001/287/969/1c0.png",
+  "https://i.kym-cdn.com/photos/images/original/000/096/044/confusedtravolta.jpg"
+];
+
+let stories = [];
+
+function saveCache() {
+  try {
+    localStorage.setItem("nickhq-stories", JSON.stringify({ stories, ts: Date.now() }));
+  } catch (e) {}
+}
+function loadCache() {
+  try {
+    const raw = localStorage.getItem("nickhq-stories");
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (Date.now() - data.ts > 10 * 60 * 1000) return false; // 10 min max
+    stories = data.stories || [];
+    if (stories.length) {
+      featuredIndex = 0;
+      renderFeatured(true);
+      renderList();
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+let featuredIndex = 0;
+let rotateTimer = null;
+
+function scoreStory(title, source) {
+  let score = 2;
+  const t = title.toLowerCase();
+  if (/longwood|seminole|orlando|central florida|florida|fl |hurricane|weather/.test(t)) score += 4;
+  if (/breaking|urgent|killed|attack|war|disaster|crash|fire|explosion/.test(t)) score += 3;
+  if (/youtube|tiktok|drama|internet|viral|meme|streamer/.test(t)) score += 2.5;
+  if (/game|nintendo|playstation|xbox|steam|mario|zelda|fortnite|roblox/.test(t)) score += 2.5;
+  if (/ai|tech|apple|google|software|chatgpt|update/.test(t)) score += 2;
+  if (source === "Hacker News" || source.includes("Tech")) score += 1.5;
+  return Math.min(score, 10);
+}
+
+function getMeme(title) {
+  const t = title.toLowerCase();
+  let idx = Math.floor(Math.random() * MEMES.length);
+  if (/youtube|tiktok|drama|viral|meme/.test(t)) idx = Math.floor(Math.random() * 4) + 2;
+  else if (/game|nintendo|playstation|xbox|steam/.test(t)) idx = Math.floor(Math.random() * 4) + 4;
+  return MEMES[idx];
+}
+
+async function fetchWithProxy(url) {
+  const proxies = [
+    "https://api.allorigins.win/raw?url=",
+    "https://corsproxy.io/?"
+  ];
+  for (const p of proxies) {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(p + encodeURIComponent(url), { signal: controller.signal });
+      clearTimeout(t);
+      if (res.ok) {
+        const text = await res.text();
+        if (text && (text.includes("<item") || text.includes("<entry"))) return text;
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function loadNews() {
+  const featuredEl = document.getElementById("featured");
+  featuredEl.innerHTML = '<div class="meta">Pulling latest...</div>';
+  let all = [];
+  let failed = 0;
+  let succeeded = 0;
+
+  for (const src of FEEDS) {
+    try {
+      const xml = await fetchWithProxy(src.url);
+      if (!xml) {
+        failed++;
+        continue;
+      }
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xml, "text/xml");
+      if (doc.querySelector("parsererror")) {
+        failed++;
+        continue;
+      }
+      const items = doc.querySelectorAll("item, entry");
+      let count = 0;
+      items.forEach(item => {
+        const title = item.querySelector("title")?.textContent?.trim() || "";
+        if (!title) return;
+        all.push({
+          title,
+          source: src.name,
+          score: scoreStory(title, src.name),
+          meme: getMeme(title)
+        });
+        count++;
+      });
+      if (count > 0) succeeded++;
+      else failed++;
+    } catch (e) {
+      failed++;
+    }
+  }
+
+  if (all.length === 0) {
+    featuredEl.innerHTML = '<div class="meta">Couldn\'t load stories right now. Tap Refresh to try again.</div>';
+    document.getElementById("list").innerHTML = "";
+    return;
+  }
+
+  const seen = new Set();
+  stories = all.filter(s => {
+    if (seen.has(s.title)) return false;
+    seen.add(s.title);
+    return s.score >= 3.5;
+  }).sort((a, b) => b.score - a.score).slice(0, 20);
+
+  featuredIndex = 0;
+  saveCache();
+  renderFeatured(true);
+  renderList();
+
+  // quiet status if some feeds failed
+  if (failed > 0 && succeeded > 0) {
+    const note = document.createElement("div");
+    note.className = "meta";
+    note.style.marginTop = "8px";
+    note.textContent = `${failed} source${failed > 1 ? "s" : ""} unavailable — showing what loaded.`;
+    featuredEl.appendChild(note);
+  }
+
+  if (rotateTimer) clearInterval(rotateTimer);
+  rotateTimer = setInterval(rotateFeatured, 15000);
+  startProgress();
+}
+
+function renderFeatured(instant = false) {
+  const el = document.getElementById("featured");
+  if (!stories.length) {
+    el.innerHTML = '<div class="meta">Waiting for stories...</div>';
+    return;
+  }
+  const s = stories[featuredIndex];
+  if (!instant) el.classList.add("fade");
+  setTimeout(() => {
+    el.innerHTML = `
+      <img class="meme" src="${s.meme}" alt="" onerror="this.style.display='none'">
+      <div style="flex:1">
+        <h2>${s.title}</h2>
+        <div class="meta">${s.source} · impact ${Math.round(s.score)}</div>
+        <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      </div>
+    `;
+    el.classList.remove("fade");
+    startProgress();
+  }, instant ? 0 : 200);
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  const others = stories.filter((_, i) => i !== featuredIndex).slice(0, 12);
+  list.innerHTML = others.map(s => `
+    <div class="story">
+      <h3>${s.title}</h3>
+      <div class="meta">${s.source}</div>
+    </div>
+  `).join("");
+}
+
+
+let progressInterval = null;
+function startProgress() {
+  const bar = document.getElementById("progressBar");
+  if (!bar) return;
+  let start = Date.now();
+  if (progressInterval) clearInterval(progressInterval);
+  progressInterval = setInterval(() => {
+    const elapsed = Date.now() - start;
+    const pct = Math.min((elapsed / 15000) * 100, 100);
+    bar.style.width = pct + "%";
+    if (pct >= 100) clearInterval(progressInterval);
+  }, 100);
+}
+
+function rotateFeatured() {
+  if (stories.length < 2) return;
+  featuredIndex = (featuredIndex + 1) % stories.length;
+  renderFeatured(false);
+  renderList();
+}
+
+document.getElementById("refreshBtn").onclick = loadNews;
+if (!loadCache()) loadNews();
+else loadNews(); // still refresh in background
+setInterval(loadNews, 240000); // full refresh every 90s
+</script>
+</body>
+</html>
+
