@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Nick HQ</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --high: #f85149;
+    --med: #d29922;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  header {
+    padding: 16px 20px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 20;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.3px; }
+  h1 span { color: var(--accent); }
+  .controls button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    margin-left: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .ticker-wrap {
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    background: #010409;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    height: 42px;
+    display: flex;
+    align-items: center;
+  }
+  .ticker {
+    will-change: transform;
+    backface-visibility: hidden;
+    display: flex;
+    white-space: nowrap;
+    animation: scroll 45s linear infinite;
+  }
+  .ticker:hover { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+  .ticker { animation: none; }
+}
+  @keyframes scroll {
+    0% { transform: translate3d(0, 0, 0); }
+  }
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker span {
+    padding: 0 28px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .ticker .high { color: var(--high); }
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .story {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+  .story:hover { border-color: #484f58; }
+  .story.high { border-left: 4px solid var(--high); }
+  .story.med { border-left: 4px solid var(--med); }
+  .meme {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #21262d;
+  }
+  .story-content h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    line-height: 1.35;
+  }
+  .story-content a { color: inherit; text-decoration: none; }
+  .story-content a:hover { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 0.78rem; }
+  .loading, .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .meme { width: 52px; height: 52px; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nick <span>HQ</span></h1>
+  <div class="controls">
+    <button id="refreshBtn">Refresh</button>
+  </div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker"></div>
+</div>
+
+<div class="main">
+  <div id="list" class="loading">Loading the good stuff...</div>
+</div>
+
+<script>
+const SOURCES = [
+  { name: "World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { name: "Top News", url: "https://feeds.bbci.co.uk/news/rss.xml" },
+  { name: "NPR", url: "https://feeds.npr.org/1001/rss.xml" },
+  { name: "Local FL", url: "https://news.google.com/rss/search?q=Orlando+OR+Florida+OR+Longwood" },
+  { name: "Politics", url: "https://www.realclearpolitics.com/index.xml" },
+  { name: "Tech", url: "https://news.google.com/rss/search?q=tech+OR+AI+OR+Apple+OR+Google" },
+  { name: "Gaming", url: "https://news.google.com/rss/search?q=gaming+OR+Nintendo+OR+PlayStation+OR+Xbox+OR+Steam" },
+  { name: "Internet", url: "https://news.google.com/rss/search?q=YouTube+drama+OR+internet+culture+OR+TikTok" },
+  { name: "Hacker News", url: "https://news.ycombinator.com/rss" }
+];
+
+const MEMES = {
+  high: "https://i.kym-cdn.com/photos/images/original/000/419/426/4c4.jpg",
+  shock: "https://i.kym-cdn.com/photos/images/original/002/786/627/250.jpeg",
+  laugh: "https://i.kym-cdn.com/photos/images/original/002/756/846/704.png",
+  think: "https://i.kym-cdn.com/photos/images/original/002/782/701/cc1.png",
+  game: "https://i.kym-cdn.com/photos/images/original/001/092/789/89e.png",
+  tech: "https://i.kym-cdn.com/photos/images/original/000/455/935/498.png",
+  default: "https://i.kym-cdn.com/photos/images/original/002/786/627/250.jpeg"
+};
+
+function getMeme(title, source) {
+  const t = title.toLowerCase();
+  let scores = { high: 0, shock: 0, laugh: 0, think: 0, game: 0, tech: 0 };
+
+  // Strong emotional / urgency
+  if (/breaking|urgent|killed|dead|attack|war|disaster|hurricane|crash|fire|explosion/.test(t)) scores.high += 5;
+  if (/scandal|exposed|leaked|drama|cancelled|beef|feud/.test(t)) scores.shock += 4;
+
+  // Internet culture (prioritized)
+  if (/youtube|tiktok|twitter|x\.com|reddit|viral|meme|internet|influencer|streamer/.test(t)) scores.shock += 3;
+
+  // Gaming
+  if (/game|gaming|nintendo|playstation|ps5|xbox|steam|mario|zelda|fortnite|roblox|gta/.test(t)) scores.game += 4;
+
+  // Tech / AI
+  if (/ai|artificial|chatgpt|openai|apple|google|tech|software|app|update|hack/.test(t)) scores.tech += 3;
+
+  // Positive / funny
+  if (/funny|lol|hilarious|win|success|cute|wholesome|meme/.test(t)) scores.laugh += 3;
+
+  // Thoughtful / research
+  if (/study|research|science|paper|discovery|hacker news|hn/.test(t) || source.includes("Hacker")) scores.think += 3;
+
+  // Pick the highest scoring category
+  let best = "default";
+  let bestScore = 0;
+  for (const [key, val] of Object.entries(scores)) {
+    if (val > bestScore) {
+      bestScore = val;
+      best = key;
+    }
+  }
+  return MEMES[best] || MEMES.default;
+}
+
+let stories = [];
+
+function scoreStory(title, source) {
+  let score = 2; // base so equal importance
+  const t = title.toLowerCase();
+  if (/breaking|urgent|killed|attack|war|disaster|hurricane|scandal/.test(t)) score += 3;
+  if (/election|court|police|crash|florida|orlando|longwood/.test(t)) score += 1.5;
+  if (/youtube|tiktok|drama|internet|viral|meme/.test(t)) score += 2;
+  if (/game|nintendo|playstation|xbox|steam|mario|zelda/.test(t)) score += 2;
+  if (/ai|tech|apple|google|software|chatgpt/.test(t)) score += 2;
+  if (source === "Hacker News") score += 1.5;
+  return score;
+}
+
+async function fetchWithProxy(url) {
+  const proxies = [
+    "https://api.allorigins.win/raw?url=",
+    "https://corsproxy.io/?",
+    "https://api.codetabs.com/v1/proxy?quest="
+  ];
+  for (const p of proxies) {
+    try {
+      const res = await fetch(p + encodeURIComponent(url));
+      if (res.ok) return await res.text();
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function loadNews() {
+  const listEl = document.getElementById("list");
+  listEl.innerHTML = '<div class="loading">Loading the good stuff...</div>';
+  const all = [];
+  for (const src of SOURCES) {
+    try {
+      const text = await fetchWithProxy(src.url);
+      if (!text) continue;
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(text, "text/xml");
+      const items = [...xml.querySelectorAll("item")].slice(0, 5);
+      items.forEach(item => {
+        const title = item.querySelector("title")?.textContent || "";
+        const link = item.querySelector("link")?.textContent || "";
+        if (title && title.length > 10) {
+          all.push({
+            title,
+            link,
+            source: src.name,
+            score: scoreStory(title, src.name),
+            meme: getMeme(title, src.name)
+          });
+        }
+      });
+    } catch (e) {}
+  }
+  const map = new Map();
+  all.forEach(s => {
+    const key = s.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+    if (!map.has(key) || map.get(key).score < s.score) map.set(key, s);
+  });
+  stories = [...map.values()]
+    .filter(s => s.score >= 3) // filter less interesting
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 30);
+  render();
+}
+
+function render() {
+  const list = document.getElementById("list");
+  if (!stories.length) {
+    list.innerHTML = '<div class="empty">No strong stories right now. Tap Refresh.</div>';
+    return;
+  }
+  list.innerHTML = stories.map(s => `
+    <div class="story ${s.score > 6 ? 'high' : s.score > 4 ? 'med' : ''}">
+      <img class="meme" src="${s.meme}" alt="" onerror="this.onerror=null; this.src='https://i.kym-cdn.com/photos/images/original/002/786/627/250.jpeg'">
+      <div class="story-content">
+        <h3><a href="${s.link}" target="_blank" rel="noopener">${s.title}</a></h3>
+        <div class="meta">${s.source}</div>
+      </div>
+    </div>
+  `).join("");
+
+  const ticker = document.getElementById("ticker");
+  const top = stories.slice(0, 15);
+  const html = top.map(s => `<span class="${s.score > 6 ? 'high' : ''}">${s.title}</span>`).join("");
+  ticker.innerHTML = html + html;
+}
+
+document.getElementById("refreshBtn").onclick = loadNews;
+setInterval(loadNews, 45000);
+loadNews();
+</script>
+</body>
+</html>
